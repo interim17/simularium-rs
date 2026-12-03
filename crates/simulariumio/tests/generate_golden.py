@@ -413,4 +413,118 @@ for v, axis, angle in zip(rng.normal(size=(10, 3)), rng.normal(size=(10, 3)),
 with open(os.path.join(GOLDEN, "mcell_rotation_scipy.json"), "w") as f:
     json.dump(rotation_cases, f)
 
+# ---- cellPACK: the configurations of test_cellpack_converter.py ---------------
+# Needs scipy and the `cellpack` package, version 1.0.3 (upstream's pin). Only
+# its recipe loader is used, which needs none of cellpack's own dependencies:
+#     pip install --no-deps --target <dir> cellpack==1.0.3
+# and pass <dir> in the environment variable CELLPACK_PKG (or install it
+# normally). Without it this section is skipped.
+#
+# The inputs are the crate's copies in <OUT>/cellpack: the upstream test files,
+# the three ingredient files their recipes "include" (cellpack would download
+# them from cellPACK_data/cellPACK_database_1.1.0/recipes on GitHub; here they
+# are put in its download cache instead), and a made-up `synthetic_*` set that
+# covers what the upstream files do not: compartments, rotation matrices,
+# right-handed ingredients, every kind of geometry.
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+import warnings  # noqa: E402
+
+CELLPACK = os.path.join(OUT, "cellpack")
+
+
+def import_cellpack():
+    """Import cellpack with a throw-away home directory: on import it creates
+    its settings and cache folders under the user's home."""
+    if os.environ.get("CELLPACK_PKG"):
+        sys.path.insert(0, os.environ["CELLPACK_PKG"])
+    real_home = os.environ.get("HOME")
+    os.environ["HOME"] = tempfile.mkdtemp(prefix="cellpack_home_")
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import cellpack.autopack as autopack
+    except ImportError:
+        return None
+    finally:
+        if real_home is not None:
+            os.environ["HOME"] = real_home
+    return autopack
+
+
+autopack = import_cellpack()
+if autopack is None:
+    print("cellpack is not installed: no cellPACK golden files written")
+else:
+    from simulariumio.cellpack import CellpackConverter, CellpackData, HAND_TYPE
+
+    warnings.simplefilter("ignore")  # scipy's gimbal lock warnings
+    cache = autopack.cache_dir["recipes"]
+    os.makedirs(cache, exist_ok=True)
+    for include in ["Bacteria_Rad25_1_4.json", "IngredientC_1_2.json", "snake.json",
+                    "synthetic_filament.json"]:
+        shutil.copy(os.path.join(CELLPACK, include), cache)
+    AICS_URL = "https://aics-simularium-data.s3.us-east-2.amazonaws.com/meshes/obj/"
+
+    def cellpack_data(name, **kwargs):
+        return CellpackData(
+            results_file=InputFileData(file_path=os.path.join(CELLPACK, name + "_results.json")),
+            recipe_file_path=os.path.join(CELLPACK, name + "_recipe.json"), **kwargs)
+
+    def cellpack_cases():
+        def ns_nm():
+            # new objects for every case: the converter changes the units IN PLACE
+            return dict(time_units=UnitData("ns"), spatial_units=UnitData("nm"))
+
+        return {
+            # the three configurations of the upstream test
+            "default": cellpack_data("mock", geometry_type=DISPLAY_TYPE.SPHERE,
+                                     geometry_url=AICS_URL, **ns_nm()),
+            "display_data": cellpack_data(
+                "mock", geometry_type=DISPLAY_TYPE.SPHERE, geometry_url=AICS_URL, **ns_nm(),
+                display_data={"Sphere_radius_100": DisplayData(
+                    name="New_name", display_type=DISPLAY_TYPE.PDB, url="pdbid",
+                    color="#ff4741")},
+                meta_data=MetaData(scale_factor=100)),
+            "two_ingredients": cellpack_data(
+                "two_ingredients", geometry_type=DISPLAY_TYPE.OBJ, handedness=HAND_TYPE.LEFT,
+                geometry_url=AICS_URL, **ns_nm()),
+            # the upstream example with a fiber, which no upstream test converts
+            "example_2d_sphere": cellpack_data("example_2D", geometry_type=DISPLAY_TYPE.SPHERE),
+            "example_2d_obj": cellpack_data("example_2D", geometry_type=DISPLAY_TYPE.OBJ),
+            # the made-up recipe with compartments, in every geometry type
+            "synthetic_pdb": cellpack_data("synthetic"),
+            "synthetic_obj": cellpack_data("synthetic", geometry_type=DISPLAY_TYPE.OBJ,
+                                           geometry_url="https://example.com/obj/"),
+            "synthetic_obj_no_url": cellpack_data(
+                "synthetic", geometry_type=DISPLAY_TYPE.OBJ, handedness=HAND_TYPE.LEFT),
+            "synthetic_sphere": cellpack_data(
+                "synthetic", geometry_type=DISPLAY_TYPE.SPHERE,
+                meta_data=MetaData(box_size=np.array([300.0, 200.0, 100.0]), scale_factor=2.5),
+                display_data={"CHANNEL": DisplayData(
+                    name="Channel protein", display_type=DISPLAY_TYPE.OBJ, url="channel.obj",
+                    radius=4.0)},
+                plots=[{"layout": {"title": "a plot"}, "data": []}]),
+        }
+
+    for name, data in cellpack_cases().items():
+        conv = quiet(CellpackConverter, data)
+        write_json("cellpack_" + name, conv._data)
+        write_binary("cellpack_" + name, conv._data)
+
+    # the rotations of upstream's test_get_rotation, plus a rounded matrix
+    rotation_inputs = {
+        "quat": [0.1464466, 0.3535534, 0.3535534, 0.8535534],
+        "matrix": [[0.5, -0.5, 0.7071068, 0], [0.7071068, 0.7071068, 0.0, 0],
+                   [-0.5, 0.5, 0.7071068, 0], [0, 0, 0, 1]],
+        "exact_matrix": [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+    }
+    with open(os.path.join(GOLDEN, "cellpack_rotation_scipy.json"), "w") as f:
+        json.dump({
+            key: {
+                "input": value,
+                "left": [float(v) for v in CellpackConverter._get_euler(value, HAND_TYPE.LEFT)],
+                "right": [float(v) for v in CellpackConverter._get_euler(value, HAND_TYPE.RIGHT)],
+            } for key, value in rotation_inputs.items()
+        }, f)
+
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")

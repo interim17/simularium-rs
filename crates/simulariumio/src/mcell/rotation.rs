@@ -244,13 +244,11 @@ impl EulerSequence {
         extrinsic: true,
     };
     /// scipy's `"XYZ"`: around x, then the turned y, then the turned z.
-    #[allow(dead_code)] // for the cellPACK converter
     pub(crate) const INTRINSIC_XYZ: Self = Self {
         axes: [0, 1, 2],
         extrinsic: false,
     };
     /// scipy's `"ZYX"`: around z, then the turned y, then the turned x.
-    #[allow(dead_code)] // for the cellPACK converter
     pub(crate) const INTRINSIC_ZYX: Self = Self {
         axes: [2, 1, 0],
         extrinsic: false,

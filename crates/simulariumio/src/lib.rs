@@ -161,6 +161,7 @@ pub mod writers;
 // ─── ENGINE CONVERTERS ──────────────────────────────────────────────────────
 // One line per engine, alphabetical. Adding an engine = adding a line here
 // and a line to the registry in `engine.rs`.
+pub mod cellpack;
 pub mod mcell;
 pub mod smoldyn;
 

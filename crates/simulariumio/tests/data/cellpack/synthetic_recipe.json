@@ -1,0 +1,55 @@
+{
+    "recipe": {
+        "version": "1.0",
+        "name": "synthetic"
+    },
+    "options": {
+        "boundingBox": [[-50, -20.5, 0], [150, 79.5, 40]]
+    },
+    "cytoplasme": {
+        "ingredients": {
+            "free_protein": {
+                "name": "Free Protein",
+                "Type": "MultiSphere",
+                "color": [0.2, 0.4, 1],
+                "source": {"pdb": "1abc.pdb"},
+                "meshFile": "autoPACKserver/geometries/free_protein_v3.dae"
+            },
+            "Mesh_Raw": {
+                "name": "Mesh_Raw",
+                "Type": "SingleSphere",
+                "meshFile": {"verts": [], "faces": []},
+                "meshType": "raw",
+                "pdb": "2xyz"
+            }
+        }
+    },
+    "compartments": {
+        "membrane": {
+            "surface": {
+                "ingredients": {
+                    "channel": {
+                        "name": "channel",
+                        "Type": "MultiSphere",
+                        "pdb": "3def",
+                        "coordsystem": "left",
+                        "meshFile": "geometries/channel.v2.dae",
+                        "color": [1, 0, 0.5]
+                    }
+                }
+            },
+            "interior": {
+                "ingredients": {
+                    "filament": {
+                        "include": "synthetic_filament.json"
+                    },
+                    "blob": {
+                        "name": "blob",
+                        "Type": "SingleSphere",
+                        "pdb": "4ghi.pdb"
+                    }
+                }
+            }
+        }
+    }
+}

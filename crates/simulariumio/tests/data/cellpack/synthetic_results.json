@@ -1,0 +1,55 @@
+{
+    "recipe": {
+        "version": "1.0",
+        "name": "synthetic"
+    },
+    "cytoplasme": {
+        "ingredients": {
+            "free_protein": {
+                "encapsulatingRadius": 12.5,
+                "results": [
+                    [[10, 20.25, 30], [0.1, 0.2, 0.3, 0.9]],
+                    [[-40.5, 70, 5.125], [[0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]],
+                    [[120, -3.5, 22], [0, 0.7071067811865476, 0, 0.7071067811865476]]
+                ]
+            },
+            "Mesh_Raw": {
+                "radii": [{"radii": [7, 3]}],
+                "encapsulatingRadius": 99,
+                "results": [
+                    [[0.5, 0.25, 39], [-0.5, 0.5, 0.5, 0.5]]
+                ]
+            }
+        }
+    },
+    "compartments": {
+        "membrane": {
+            "surface": {
+                "ingredients": {
+                    "channel": {
+                        "results": [
+                            [[33.3, 44.4, 11.1], [0.3, -0.2, 0.5, 0.7]],
+                            [[100, 0, 20], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]]
+                        ]
+                    }
+                }
+            },
+            "interior": {
+                "ingredients": {
+                    "filament": {
+                        "encapsulatingRadius": 3,
+                        "nbCurve": 2,
+                        "curve0": [[0, 0, 0], [10, 5, 2.5], [20, 12, 6], [35.5, 20, 10]],
+                        "curve1": [[-40, 60, 30], [-30, 55, 35]],
+                        "results": []
+                    },
+                    "blob": {
+                        "results": [
+                            [[60, 60, 6], [0.6, 0.1, -0.3, 0.2]]
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}

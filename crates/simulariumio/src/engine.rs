@@ -63,6 +63,8 @@ macro_rules! engines {
 // To register a new engine, add ONE line: `Variant => path::to::Converter,`.
 // Keep the list alphabetical; the doc comment becomes the variant's docs.
 engines! {
+    /// [cellPACK](https://cellpack.org): packing of molecules into cell models.
+    Cellpack => crate::cellpack::CellpackConverter,
     /// [MCell](https://mcell.org): Monte Carlo reaction-diffusion in 3D cell geometry.
     Mcell => crate::mcell::McellConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
