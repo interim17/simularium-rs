@@ -6,7 +6,8 @@ simulariumio package, so the Rust tests can compare against its output.
 Usage (from anywhere):
     python generate_golden.py <path to the upstream simulariumio repo> <path to tests/data>
 
-Needs numpy, pandas and pint (the package's base dependencies). Upstream
+Needs numpy, pandas and pint (the package's base dependencies), plus scipy
+for the PhysiCell section. Upstream
 commit used for the committed files: 2ba5cbc.
 """
 import copy
@@ -282,5 +283,63 @@ for name, data in smoldyn_cases().items():
     conv = quiet(SmoldynConverter, data)
     write_json("smoldyn_" + name, conv._data)
     write_binary("smoldyn_" + name, conv._data)
+
+# ---- PhysiCell: the configurations of test_physicell_converter.py ------------
+# Needs scipy (the upstream package's `physicell` extra) on top of the base
+# dependencies. The inputs in tests/data/physicell/ are the XML and
+# `*_cells_physicell.mat` files of the first three outputs of each upstream
+# example; Python also opens the (large) mesh file next to them, which the
+# Rust port does not need.
+import scipy.io  # noqa: E402
+from simulariumio.physicell import PhysicellConverter, PhysicellData  # noqa: E402
+
+PHYSICELL = "simulariumio/tests/data/physicell/"
+
+
+def physicell_cases():
+    default_dir, subcell_dir = PHYSICELL + "default_output/", PHYSICELL + "subcell_output/"
+    box = lambda: np.array([1000.0, 1000.0, 100.0])  # noqa: E731
+
+    def subcells(**kwargs):
+        return PhysicellData(
+            timestep=36.0, path_to_output_dir=subcell_dir,
+            display_data={0: DisplayData(name="Substrate", display_type=DISPLAY_TYPE.SPHERE,
+                                         color="#d0c5c8")},
+            phase_names={0: {18: "fixed"}}, max_owner_cells=10000,
+            owner_cell_display_name="Stem cell", time_units=UnitData("min"), **kwargs)
+
+    return {
+        "default": PhysicellData(timestep=360.0, path_to_output_dir=default_dir),
+        "meta_data": PhysicellData(meta_data=MetaData(box_size=box()), timestep=360.0,
+                                   path_to_output_dir=default_dir, time_units=UnitData(name="ms")),
+        "display_data": PhysicellData(
+            meta_data=MetaData(box_size=box()), timestep=360.0, path_to_output_dir=default_dir,
+            display_data={0: DisplayData(name="Sample name", display_type=DISPLAY_TYPE.SPHERE,
+                                         radius=30.0, color="#0080ff")},
+            phase_names={1: {4: "interphase"}}),
+        "subcells": subcells(meta_data=MetaData(box_size=np.array([960.0, 640.0, 300.0]),
+                                                scale_factor=0.01)),
+        # Not in the upstream tests: skipping timesteps. (Subcells WITHOUT a
+        # scale factor cannot be generated: Python reads the x, y, z, radius
+        # subpoints as xyz triples to find the extent and raises ValueError
+        # when their count is not a multiple of 3, as it is here.)
+        "every_2nd": PhysicellData(timestep=360.0, path_to_output_dir=default_dir,
+                                   nth_timestep_to_read=2),
+    }
+
+
+for name, data in physicell_cases().items():
+    conv = quiet(PhysicellConverter, data)
+    write_json("physicell_" + name, conv._data)
+    write_binary("physicell_" + name, conv._data)
+
+# The upstream examples are MAT-file Level 4 (what PhysiCell writes). The same
+# matrix re-saved as Level 5, plain and zlib-compressed, tests the Level 5 reader.
+MAT5 = os.path.join(OUT, "physicell", "mat5")
+os.makedirs(MAT5, exist_ok=True)
+cells = scipy.io.loadmat(PHYSICELL + "default_output/output00000000_cells_physicell.mat")["cells"]
+for file_name, compress in [("cells_v5.mat", False), ("cells_v5_compressed.mat", True)]:
+    scipy.io.savemat(os.path.join(MAT5, file_name), {"other": np.arange(6.0), "cells": cells},
+                     do_compression=compress)
 
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")
