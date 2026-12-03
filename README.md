@@ -93,6 +93,31 @@ can also run the WASM engine, so the Convert tab there lets you pick either.
 `crates/core/src`. `ts-rs` generates the TypeScript versions, which are
 committed so the front end type-checks without a Rust build.
 
+## Engines
+
+`pnpm cli engines` prints each engine's inputs and options. Tests compare the
+Rust output with the real Python package's, for both JSON and binary.
+
+| Engine | Input | Match with Python |
+|---|---|---|
+| Smoldyn | one text file | byte-identical |
+| SpringSaLaD | one text file | byte-identical |
+| MEDYAN | one `.traj` file | byte-identical |
+| Cytosim | up to four text files (fibers, solids, singles, couples) | byte-identical |
+| MD | XYZ or PDB, optional second trajectory file | byte-identical |
+| NERDSS | a folder of PDB files | byte-identical (JSON writes `null` where Python writes the invalid `NaN`) |
+| PhysiCell | a folder of XML + `.mat` files | byte-identical |
+| cellPACK | results + recipe JSON (original recipe format) | byte-identical |
+| MCell | data model JSON + `.dat` files | identical except surface-molecule rotation angles, which agree to 1e-9 |
+
+Not ported: ReaDDy (HDF5), Mem3DG (NetCDF) and USD, which need parsers that do
+not yet exist in pure Rust for the browser build. MD reads text formats only;
+binary trajectories (DCD, XTC, ...) return an "unsupported format" error. Each
+engine's module docs list its deliberate differences from Python, mostly
+malformed input returning an error where Python crashes.
+
+Speed comparison with the Python package: see `benchmarks/`.
+
 ## Adding a simulation engine
 
 The Convert form and `simularium engines` are generated from a registry in
