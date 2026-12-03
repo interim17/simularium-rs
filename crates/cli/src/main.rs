@@ -48,7 +48,8 @@ enum Command {
         /// Engine id, as shown by `simularium engines`
         engine: String,
         /// Input file. Use KEY=PATH when the engine takes several inputs;
-        /// a bare PATH is assigned to the engine's first input.
+        /// a bare PATH is assigned to the engine's first input. A directory
+        /// stands for every file in it.
         #[arg(required = true)]
         files: Vec<String>,
         /// Engine option as KEY=VALUE (VALUE is JSON: true, 1.5, "text"). Repeatable.
@@ -240,12 +241,36 @@ fn read_inputs(engine_id: &str, arguments: &[String]) -> Result<Vec<InputFile>> 
                 None => bail!("{} takes no input files", engine.name),
             },
         };
-        let contents = fs::read(path).with_context(|| format!("could not read {path}"))?;
-        inputs.push(InputFile {
-            key: key.to_string(),
-            name: path.to_string(),
-            contents,
-        });
+        // A directory means "every file in it", which is how engines that
+        // write one file per timestep (PhysiCell, NERDSS) are usually given.
+        let mut paths: Vec<PathBuf> = if Path::new(path).is_dir() {
+            fs::read_dir(path)
+                .with_context(|| format!("could not list {path}"))?
+                // Each entry is a `Result`; `filter_map(Result::ok)` keeps the
+                // readable ones and unwraps them in one step.
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .filter(|path| path.is_file())
+                .collect()
+        } else {
+            vec![PathBuf::from(path)]
+        };
+        paths.sort(); // directory listings come in no particular order
+        for path in paths {
+            let contents =
+                fs::read(&path).with_context(|| format!("could not read {}", path.display()))?;
+            // Converters that take many files tell them apart by file name,
+            // so pass the name without its directory.
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            inputs.push(InputFile {
+                key: key.to_string(),
+                name,
+                contents,
+            });
+        }
     }
     Ok(inputs)
 }

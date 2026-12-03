@@ -52,7 +52,7 @@ export default function ConvertPanel({
     const [loadError, setLoadError] = useState<string | null>(null);
 
     // Form state. Text fields stay text until submit so they can be empty.
-    const [files, setFiles] = useState<Record<string, File | undefined>>({});
+    const [files, setFiles] = useState<Record<string, File[]>>({});
     const [options, setOptions] = useState<Record<string, string>>({});
     const [title, setTitle] = useState("");
     const [boxSize, setBoxSize] = useState({ x: "", y: "", z: "" });
@@ -131,7 +131,7 @@ export default function ConvertPanel({
         const request: ConversionRequest = {
             engine: description.id,
             output: format,
-            outputName: baseName(files[description.inputFiles[0]?.key ?? ""]?.name) || description.id,
+            outputName: outputBaseName(description),
         };
 
         const optionValues: Record<string, boolean | number | string> = {};
@@ -176,20 +176,30 @@ export default function ConvertPanel({
         return request;
     }
 
+    /** Single-file engines name the output after the input; others after the engine. */
+    function outputBaseName(description: EngineDescription): string {
+        const first = description.inputFiles[0];
+        const chosen = first ? (files[first.key] ?? []) : [];
+        return (!first?.multiple && baseName(chosen[0]?.name)) || description.id;
+    }
+
     async function readInputs(description: EngineDescription): Promise<InputFile[]> {
         const inputs: InputFile[] = [];
         for (const spec of description.inputFiles) {
-            const file = files[spec.key];
-            if (!file) {
-                if (spec.required) throw new Error(`Choose a file for "${spec.description}".`);
+            const chosen = files[spec.key] ?? [];
+            if (chosen.length === 0) {
+                if (spec.required) throw new Error(`Choose ${spec.multiple ? "the files" : "a file"} for "${spec.key}".`);
                 continue;
             }
-            inputs.push({
-                key: spec.key,
-                name: file.name,
-                bytes: new Uint8Array(await file.arrayBuffer()),
-            });
+            for (const file of chosen) {
+                inputs.push({
+                    key: spec.key,
+                    name: file.name,
+                    bytes: new Uint8Array(await file.arrayBuffer()),
+                });
+            }
         }
+        if (inputs.length === 0) throw new Error("Choose at least one input file.");
         return inputs;
     }
 
@@ -267,17 +277,25 @@ export default function ConvertPanel({
                         {simEngine.inputFiles.map((spec) => (
                             <div className="field" key={`${simEngine.id}-${spec.key}`}>
                                 <label htmlFor={`file-${spec.key}`}>
-                                    {spec.description}
+                                    {humanize(spec.key)}
                                     {spec.required ? "" : " (optional)"}
                                 </label>
                                 <input
                                     id={`file-${spec.key}`}
                                     type="file"
                                     accept={spec.extensions.map((ext) => `.${ext}`).join(",") || undefined}
+                                    multiple={spec.multiple}
+                                    aria-describedby={`file-hint-${spec.key}`}
                                     onChange={(e) =>
-                                        setFiles({ ...files, [spec.key]: e.target.files?.[0] })
+                                        setFiles({ ...files, [spec.key]: Array.from(e.target.files ?? []) })
                                     }
                                 />
+                                <span className="hint" id={`file-hint-${spec.key}`}>
+                                    {spec.description}
+                                    {spec.multiple
+                                        ? ` Select all of them at once (${(files[spec.key] ?? []).length} chosen).`
+                                        : ""}
+                                </span>
                             </div>
                         ))}
                     </fieldset>
@@ -471,26 +489,35 @@ function OptionField(props: {
                     onChange={(e) => onChange(String(e.target.checked))}
                 />
                 <span>
-                    {option.description} <span className="hint">({option.key})</span>
+                    {humanize(option.key)}
+                    <span className="hint"> {option.description}</span>
                 </span>
             </label>
         );
     }
     return (
         <div className="field">
-            <label htmlFor={id}>
-                {option.description} <span className="hint">({option.key})</span>
-            </label>
+            <label htmlFor={id}>{humanize(option.key)}</label>
             <input
                 id={id}
+                aria-describedby={`${id}-hint`}
                 type={kind === "number" ? "number" : "text"}
                 step="any"
                 placeholder={`default: ${option.default}`}
                 value={value ?? ""}
                 onChange={(e) => onChange(e.target.value)}
             />
+            <span className="hint" id={`${id}-hint`}>
+                {option.description}
+            </span>
         </div>
     );
+}
+
+/** "nth_timestep_to_read" -> "Nth timestep to read" */
+function humanize(key: string): string {
+    const words = key.replace(/_/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function optionKind(option: OptionDescription): "boolean" | "number" | "other" {

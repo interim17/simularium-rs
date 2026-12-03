@@ -44,6 +44,7 @@ impl Converter for SmoldynConverter {
             description: "Smoldyn output file written by `cmd n 1 executiontime` and `cmd n 1 listmols`",
             extensions: &["txt"],
             required: true,
+            multiple: false,
         }],
         options: &[OptionSpec {
             key: CENTER_KEY,

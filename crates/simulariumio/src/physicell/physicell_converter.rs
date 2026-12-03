@@ -47,13 +47,12 @@ impl Converter for PhysicellConverter {
         url: "http://physicell.org",
         input_files: &[InputFileSpec {
             key: FILES_KEY,
-            description: "MULTIPLE FILES: the contents of the PhysiCell output directory. \
-                          Needed are every `output<number>.xml` and the \
-                          `output<number>_cells_physicell.mat` next to it; other files are \
-                          ignored. Pass each file under the key `output_files/<file name>` \
-                          (or under any key, with the file name in the file's `file_path`)",
+            description: "The contents of the PhysiCell output directory. Needed are every \
+                          `output<number>.xml` and the `output<number>_cells_physicell.mat` \
+                          next to it; other files are ignored.",
             extensions: &["xml", "mat"],
             required: true,
+            multiple: true,
         }],
         options: &[
             OptionSpec {

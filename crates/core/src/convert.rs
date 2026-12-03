@@ -87,6 +87,7 @@ pub struct ConversionRequest {
 #[derive(Debug, Clone, PartialEq)]
 pub struct InputFile {
     /// Which of the engine's inputs this is (see `InputFileDescription::key`).
+    /// Inputs marked `multiple` accept several files with the same key.
     pub key: String,
     /// The original file name, for error messages.
     pub name: String,
@@ -143,21 +144,35 @@ pub fn convert(
     // Translate our JSON-shaped request into the library's typed input.
     let mut input = EngineInput::default();
     for file in files {
-        let known = engine
+        // `find` returns the first matching spec, or `None`.
+        let Some(spec) = engine
             .info()
             .input_files
             .iter()
-            .any(|spec| spec.key == file.key);
-        if !known {
+            .find(|spec| spec.key == file.key)
+        else {
             return Err(CoreError::BadRequest(format!(
                 "{} has no input called '{}' (file '{}')",
                 engine.name(),
                 file.key,
                 file.name
             )));
+        };
+        // An input that stands for many files (one per timestep, say) keeps
+        // each of them under its own map key: "<key>/<file name>".
+        let map_key = if spec.multiple {
+            format!("{}/{}", file.key, file.name)
+        } else {
+            file.key
+        };
+        let contents = InputFileData::new(file.contents)?.with_path(file.name.clone());
+        if input.files.insert(map_key, contents).is_some() {
+            return Err(CoreError::BadRequest(if spec.multiple {
+                format!("two files are both called '{}'", file.name)
+            } else {
+                format!("'{}' takes one file, but more than one was given", spec.key)
+            }));
         }
-        let contents = InputFileData::new(file.contents)?.with_path(file.name);
-        input.files.insert(file.key, contents);
     }
     // `as_ref()` turns `&Option<Value>` into `Option<&Value>`: borrow what is
     // inside without taking it out.

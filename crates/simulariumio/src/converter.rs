@@ -18,6 +18,10 @@ pub struct InputFileSpec {
     pub extensions: &'static [&'static str],
     /// Must the file be provided?
     pub required: bool,
+    /// Does this input stand for *many* files (e.g. one per saved timestep)?
+    /// Each one is then passed under the key `"<key>/<file name>"`, with the
+    /// file name also set as the file's path.
+    pub multiple: bool,
 }
 
 /// Describes one engine-specific option (beyond files, units and display

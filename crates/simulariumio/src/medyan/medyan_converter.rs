@@ -58,6 +58,7 @@ impl Converter for MedyanConverter {
             description: "MEDYAN trajectory output file `snapshot.traj`",
             extensions: &["traj"],
             required: true,
+            multiple: false,
         }],
         options: &[
             OptionSpec {

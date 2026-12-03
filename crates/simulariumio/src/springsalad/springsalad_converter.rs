@@ -58,6 +58,7 @@ impl Converter for SpringsaladConverter {
             description: "SpringSaLaD viewer file named `[model name]_SIM_VIEW_[run name].txt`",
             extensions: &["txt"],
             required: true,
+            multiple: false,
         }],
         options: &[OptionSpec {
             key: DRAW_BONDS_KEY,

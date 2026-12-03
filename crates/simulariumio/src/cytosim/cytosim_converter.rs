@@ -68,24 +68,28 @@ impl Converter for CytosimConverter {
                 description: "Fiber points, from `report fiber:points` (fiber_points.txt)",
                 extensions: &["txt"],
                 required: false,
+                multiple: false,
             },
             InputFileSpec {
                 key: "solids",
                 description: "Solids, from `report solid` (solids.txt)",
                 extensions: &["txt"],
                 required: false,
+                multiple: false,
             },
             InputFileSpec {
                 key: "singles",
                 description: "Singles, from `report single:position` (singles.txt)",
                 extensions: &["txt"],
                 required: false,
+                multiple: false,
             },
             InputFileSpec {
                 key: "couples",
                 description: "Couples, from `report couple:state` (couples.txt)",
                 extensions: &["txt"],
                 required: false,
+                multiple: false,
             },
         ],
         options: &[

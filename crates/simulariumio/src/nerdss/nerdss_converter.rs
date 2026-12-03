@@ -49,11 +49,12 @@ impl Converter for NerdssConverter {
         url: "https://github.com/mjohn218/NERDSS",
         input_files: &[InputFileSpec {
             key: FILES_KEY,
-            description: "ALL the PDB files of the trajectory (NERDSS writes them to its PDB \
-                          folder). Pass each file under its own key: its file name, e.g. \
-                          \"8750000.pdb\". The name without extension is the timestep number",
+            description: "All the PDB files of the trajectory (NERDSS writes them to its PDB \
+                          folder). Each file's name without extension is its timestep number, \
+                          e.g. `8750000.pdb`.",
             extensions: &["pdb"],
             required: true,
+            multiple: true,
         }],
         options: &[],
     };

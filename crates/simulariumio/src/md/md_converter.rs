@@ -58,6 +58,7 @@ impl Converter for MdConverter {
                               an XYZ trajectory or a PDB file (one frame per MODEL)",
                 extensions: &["xyz", "pdb", "ent"],
                 required: true,
+                multiple: false,
             },
             InputFileSpec {
                 key: TRAJECTORY_FILE_KEY,
@@ -65,6 +66,7 @@ impl Converter for MdConverter {
                               instead, for the same atoms in the same order",
                 extensions: &["xyz", "pdb", "ent"],
                 required: false,
+                multiple: false,
             },
         ],
         options: &[

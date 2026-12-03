@@ -22,6 +22,8 @@ pub struct InputFileDescription {
     /// Usual file extensions without the dot. Empty means any.
     pub extensions: Vec<String>,
     pub required: bool,
+    /// True when this input stands for many files, such as one per timestep.
+    pub multiple: bool,
 }
 
 /// One engine-specific option.
@@ -72,6 +74,7 @@ pub fn list_engines() -> Vec<EngineDescription> {
                         // `&["txt"]` -> `vec!["txt".to_string()]`
                         extensions: file.extensions.iter().map(|ext| ext.to_string()).collect(),
                         required: file.required,
+                        multiple: file.multiple,
                     })
                     .collect(),
                 options: info

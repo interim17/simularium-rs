@@ -11,4 +11,8 @@ key: string, description: string,
 /**
  * Usual file extensions without the dot. Empty means any.
  */
-extensions: Array<string>, required: boolean, };
+extensions: Array<string>, required: boolean, 
+/**
+ * True when this input stands for many files, such as one per timestep.
+ */
+multiple: boolean, };
