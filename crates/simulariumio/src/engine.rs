@@ -65,6 +65,8 @@ macro_rules! engines {
 engines! {
     /// Molecular dynamics trajectories of atoms (XYZ and PDB files).
     Md => crate::md::MdConverter,
+    /// [NERDSS](https://github.com/mjohn218/NERDSS): structure-resolved reaction-diffusion.
+    Nerdss => crate::nerdss::NerdssConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
     Smoldyn => crate::smoldyn::SmoldynConverter,
 }

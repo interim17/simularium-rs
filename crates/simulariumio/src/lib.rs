@@ -162,6 +162,7 @@ pub mod writers;
 // One line per engine, alphabetical. Adding an engine = adding a line here
 // and a line to the registry in `engine.rs`.
 pub mod md;
+pub mod nerdss;
 pub mod smoldyn;
 
 // Re-exports: the names most callers need, available as `simulariumio::Name`
