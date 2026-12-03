@@ -283,4 +283,134 @@ for name, data in smoldyn_cases().items():
     write_json("smoldyn_" + name, conv._data)
     write_binary("smoldyn_" + name, conv._data)
 
+# ---- MCell: the configurations of test_mcell_converter.py --------------------
+# Needs scipy. The inputs are the crate's own copies in <OUT>/mcell: the three
+# cellbin files of the upstream test, and the upstream data model without its
+# 135 kB of mesh geometry (which the converter never reads).
+import scipy.linalg  # noqa: E402
+from scipy.spatial.transform import Rotation  # noqa: E402
+from simulariumio.mcell import McellConverter, McellData  # noqa: E402
+from simulariumio.mcell import mcell_converter as mcell_module  # noqa: E402
+
+MCELL_UPSTREAM = "simulariumio/tests/data/mcell/organelle_model_viz_output/"
+MCELL = os.path.join(OUT, "mcell")
+os.makedirs(MCELL, exist_ok=True)
+with open(MCELL_UPSTREAM + "Scene.data_model.00.json") as f:
+    data_model = json.load(f)
+del data_model["mcell"]["geometrical_objects"]
+with open(os.path.join(MCELL, "Scene.data_model.00.json"), "w") as f:
+    json.dump(data_model, f, indent=1)
+
+
+class SortedListdirOs:
+    """`os` for the MCell converter, with a directory listing in sorted order.
+
+    The converter reads the files in os.listdir order, which depends on the
+    file system; the order decides which molecule gets which random angle.
+    """
+
+    def __getattr__(self, name):
+        return getattr(os, name)
+
+    @staticmethod
+    def listdir(path):
+        return sorted(os.listdir(path))
+
+
+mcell_module.os = SortedListdirOs()
+
+
+def mcell_cases():
+    box = lambda: np.array([50.0, 50.0, 50.0])  # noqa: E731
+
+    def data(**kwargs):
+        return McellData(
+            path_to_data_model_json=os.path.join(MCELL, "Scene.data_model.00.json"),
+            path_to_binary_files=MCELL, **kwargs)
+
+    def display():
+        return {
+            "a": DisplayData(name="Kinesin", radius=0.03, display_type=DISPLAY_TYPE.PDB,
+                             url="https://files.rcsb.org/download/3KIN.pdb", color="#0080ff"),
+            "t2": DisplayData(name="Transporter", display_type=DISPLAY_TYPE.SPHERE,
+                              color="#ff1493"),
+        }
+
+    # (numpy seed, McellData): surface molecules get random rotations unless
+    # surface_mol_rotation_angle is given, so the generator is seeded
+    return {
+        "default": (0, data()),
+        "seed_7": (7, data()),
+        "meta_data": (0, data(meta_data=MetaData(box_size=box(), scale_factor=10))),
+        "display_data": (0, data(meta_data=MetaData(box_size=box()), display_data=display(),
+                                 surface_mol_rotation_angle=0.0)),
+        "angle_1": (0, data(surface_mol_rotation_angle=1.0)),
+    }
+
+
+for name, (seed, data) in mcell_cases().items():
+    np.random.seed(seed)
+    conv = quiet(McellConverter, data)
+    write_json("mcell_" + name, conv._data)
+    write_binary("mcell_" + name, conv._data)
+
+# What scipy returns for the rotation maths that the Rust port writes out by
+# hand (src/mcell/rotation.rs), for random inputs and for special cases.
+rng = np.random.RandomState(1)
+quats = [q for q in rng.normal(size=(40, 4))] + [
+    np.array(q, dtype=float) for q in [
+        [0, 0, 0, 1], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 1, 1], [1, 0, 0, 1],
+        [0, 1, 0, 1], [0, -1, 0, 1], [1, 1, 1, 1], [0.5, -0.5, 0.5, 0.5], [0.25, 0.5, 0.25, 0.5],
+        [0, 0, 0, -2], [1e-9, 1, 0, 1], [0.1464466, 0.3535534, 0.3535534, 0.8535534],
+    ]
+]
+normals = [n for n in rng.normal(size=(30, 3))] + [
+    np.array(n, dtype=float) for n in [
+        [0, 0, 1], [0, 0, -2], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [1, 1, 0],
+        [-0.33890196681022644, -0.9326984882354736, -0.12447674572467804],
+    ]
+]
+import warnings  # noqa: E402
+warnings.simplefilter("ignore")  # scipy's gimbal lock warnings
+rotation_cases = {"quats": [], "matrices": [], "normals": [], "rotate": []}
+for q in quats:
+    r = Rotation.from_quat(q)
+    rotation_cases["quats"].append({
+        "quat": q.tolist(), "normalized": r.as_quat().tolist(),
+        "xyz": r.as_euler("xyz").tolist(), "XYZ": r.as_euler("XYZ").tolist(),
+        "ZYX": r.as_euler("ZYX").tolist(),
+    })
+    m = r.as_matrix()
+    rotation_cases["matrices"].append(
+        {"matrix": m.tolist(), "quat": Rotation.from_matrix(m).as_quat().tolist()})
+for q in rng.normal(size=(10, 4)):
+    # Matrices written with 7 decimals, as in cellPACK result files, are not
+    # exactly rotations any more: scipy first replaces them with the nearest
+    # rotation matrix.
+    m = np.round(Rotation.from_quat(q).as_matrix(), 7)
+    rotation_cases["matrices"].append(
+        {"matrix": m.tolist(), "quat": Rotation.from_matrix(m).as_quat().tolist()})
+for n in normals:
+    # as in the converter: float32 normals (numpy then does part of the maths
+    # in single precision) and float64 angles
+    n = n.astype(np.float32)
+    rotation_cases["normals"].append({
+        "normal": n.tolist(),
+        "angle_0": McellConverter._get_euler_angles(n, np.float64(0.0)).tolist(),
+        "angle_2_5": McellConverter._get_euler_angles(n, np.float64(2.5)).tolist(),
+        "angle_300": McellConverter._get_euler_angles(n, np.float64(300.0)).tolist(),
+    })
+rotation_cases["float32"] = {
+    "dot": float(np.dot(normals[0].astype(np.float32), normals[0].astype(np.float32))),
+    "normalized": McellConverter._normalize(normals[0].astype(np.float32)).tolist(),
+}
+for v, axis, angle in zip(rng.normal(size=(10, 3)), rng.normal(size=(10, 3)),
+                          [0.0, 0.7, -1.3, 3.0, 6.5, 40.0, 123.456, 359.0, 1e-9, -200.0]):
+    rotation_cases["rotate"].append({
+        "v": v.tolist(), "axis": axis.tolist(), "angle": angle,
+        "result": McellConverter._rotate(v, axis, angle).tolist(),
+    })
+with open(os.path.join(GOLDEN, "mcell_rotation_scipy.json"), "w") as f:
+    json.dump(rotation_cases, f)
+
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")
