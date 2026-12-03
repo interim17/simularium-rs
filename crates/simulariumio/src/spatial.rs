@@ -147,6 +147,44 @@ pub fn center_and_scale_agent_data(
     scale_agent_data(agent_data, Some(scale_factor))
 }
 
+/// Adds up numbers in the same order as numpy's `sum`/`mean`, so the result
+/// is the same down to the last bit.
+///
+/// Floating-point addition rounds, so the order of the additions changes
+/// the last digits of a sum. A plain loop adds front to back. numpy does
+/// that only for fewer than 8 numbers; beyond that it keeps 8 running
+/// totals (one for every 8th number) and combines them at the end, and it
+/// splits arrays of more than 128 numbers in two halves, recursively
+/// ("pairwise summation", which is also more accurate).
+fn numpy_sum(values: &[f64]) -> f64 {
+    const BLOCK_SIZE: usize = 128;
+    let n = values.len();
+    if n < 8 {
+        return values.iter().sum();
+    }
+    if n <= BLOCK_SIZE {
+        // `as_chunks::<8>()` splits the slice into groups of exactly 8
+        // values (each a `[f64; 8]`) and the few left over at the end.
+        let (chunks, remainder) = values.as_chunks::<8>();
+        let mut totals = [0.0; 8];
+        for chunk in chunks {
+            for (total, value) in totals.iter_mut().zip(chunk) {
+                *total += value;
+            }
+        }
+        let mut sum = ((totals[0] + totals[1]) + (totals[2] + totals[3]))
+            + ((totals[4] + totals[5]) + (totals[6] + totals[7]));
+        for value in remainder {
+            sum += value;
+        }
+        return sum;
+    }
+    // split in two, the first part a multiple of 8 long
+    let half = n / 2;
+    let (first, second) = values.split_at(half - half % 8);
+    numpy_sum(first) + numpy_sum(second)
+}
+
 /// For each agent with fiber subpoints, moves the agent position by the mean
 /// of its subpoints and shifts the subpoints back by the same amount
 /// (Python: `center_fiber_positions`).
@@ -180,12 +218,13 @@ pub fn center_fiber_positions(agent_data: &mut AgentData) {
                 if count == 0 {
                     continue;
                 }
-                let sum: f64 = subpoints
+                let axis_values: Vec<f64> = subpoints
                     .iter()
                     .skip(axis)
                     .step_by(VALUES_PER_3D_POINT)
-                    .sum();
-                let center = sum / count as f64;
+                    .copied()
+                    .collect();
+                let center = numpy_sum(&axis_values) / count as f64;
                 for value in subpoints.iter_mut().skip(axis).step_by(VALUES_PER_3D_POINT) {
                     *value -= center;
                 }

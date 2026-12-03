@@ -341,5 +341,146 @@ cells = scipy.io.loadmat(PHYSICELL + "default_output/output00000000_cells_physic
 for file_name, compress in [("cells_v5.mat", False), ("cells_v5_compressed.mat", True)]:
     scipy.io.savemat(os.path.join(MAT5, file_name), {"other": np.arange(6.0), "cells": cells},
                      do_compression=compress)
+# ---- SpringSaLaD: the configurations of test_springsalad_converter.py --------
+from simulariumio.springsalad import SpringsaladConverter, SpringsaladData  # noqa: E402
+
+SPRINGSALAD = "simulariumio/tests/data/springsalad/"
+
+
+def springsalad_cases():
+    f = lambda: InputFileData(file_path=SPRINGSALAD + "test.txt")  # noqa: E731
+    box = lambda: np.array([100.0, 100.0, 10.0])  # noqa: E731
+
+    def display():
+        return {
+            "GREEN": DisplayData(name="A", radius=10.0, display_type=DISPLAY_TYPE.OBJ,
+                                 url="a.obj", color="#dfdacd"),
+            "RED": DisplayData(name="B", display_type=DISPLAY_TYPE.SPHERE, color="#0080ff"),
+        }
+
+    return {
+        "default": SpringsaladData(sim_view_txt_file=f(), draw_bonds=False),
+        "meta_data": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box(), scale_factor=0.1)),
+        "display_data": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box(), scale_factor=0.1),
+            display_data=display(), draw_bonds=False),
+        "draw_bonds": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box()), display_data=display()),
+        # not in the Python tests: the second example file, all defaults
+        "sim_view": SpringsaladData(sim_view_txt_file=InputFileData(
+            file_path=SPRINGSALAD + "Simulation0_SIM_VIEW_Run0.txt")),
+    }
+
+
+for name, data in springsalad_cases().items():
+    conv = quiet(SpringsaladConverter, data)
+    write_json("springsalad_" + name, conv._data)
+    write_binary("springsalad_" + name, conv._data)
+
+# ---- MEDYAN: the configurations of test_medyan_converter.py ------------------
+from simulariumio.medyan import MedyanConverter, MedyanData  # noqa: E402
+
+MEDYAN = "simulariumio/tests/data/medyan/"
+
+
+def medyan_cases():
+    f = lambda: InputFileData(file_path=MEDYAN + "test.traj")  # noqa: E731
+    box = lambda: np.array([1000.0, 1000.0, 500.0])  # noqa: E731
+    actin = lambda: {0: DisplayData(  # noqa: E731
+        name="Actin", display_type=DISPLAY_TYPE.FIBER, radius=2.0, color="#d71f5f")}
+    xlink = lambda: {1: DisplayData(  # noqa: E731
+        name="Xlink", display_type=DISPLAY_TYPE.FIBER, radius=0.5, color="#0080ff")}
+    return {
+        "default": MedyanData(snapshot_file=f(), center=False),
+        "meta_data": MedyanData(meta_data=MetaData(box_size=box()), snapshot_file=f(),
+                                center=False),
+        "display_data": MedyanData(
+            meta_data=MetaData(box_size=box()), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(), center=False),
+        "centered": MedyanData(
+            meta_data=MetaData(box_size=box()), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(), center=True),
+        "endpoints": MedyanData(
+            meta_data=MetaData(box_size=box(), scale_factor=0.1), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(),
+            agents_with_endpoints=["Xlink"], center=False),
+        # not in the Python tests: the larger example file, end points on a
+        # default-named motor and a user-named linker, a display type that
+        # gets changed to FIBER, and draw_fiber_points (which has no effect)
+        "snapshot": MedyanData(
+            snapshot_file=InputFileData(file_path=MEDYAN + "snapshot.traj"),
+            linker_display_data={
+                0: DisplayData(name="Xlink", display_type=DISPLAY_TYPE.SPHERE, radius=3.0),
+                2: DisplayData(name="Hidden", display_type=DISPLAY_TYPE.NONE),
+            },
+            agents_with_endpoints=["motor1", "Xlink"], draw_fiber_points=True),
+    }
+
+
+for name, data in medyan_cases().items():
+    conv = quiet(MedyanConverter, data)
+    write_json("medyan_" + name, conv._data)
+    write_binary("medyan_" + name, conv._data)
+
+# ---- Cytosim: the configurations of test_cytosim_converter.py ----------------
+from simulariumio.cytosim import CytosimConverter, CytosimData, CytosimObjectInfo  # noqa: E402
+
+CYTOSIM_DIR = "simulariumio/tests/data/cytosim/"
+ASTER = CYTOSIM_DIR + "aster_pull3D_couples_actin_solid_3_frames/"
+
+
+def cytosim_cases():
+    fibers = lambda: InputFileData(  # noqa: E731
+        file_path=CYTOSIM_DIR + "3_fibers_3_frames/test.txt")
+    box = lambda: np.array([0.5, 0.3, 0.4])  # noqa: E731
+    aster = lambda name, **kwargs: CytosimObjectInfo(  # noqa: E731
+        cytosim_file=InputFileData(file_path=ASTER + name), **kwargs)
+    return {
+        "default": CytosimData(object_info={"fibers": CytosimObjectInfo(cytosim_file=fibers())}),
+        "meta_data": CytosimData(
+            meta_data=MetaData(box_size=box(), scale_factor=1000),
+            object_info={"fibers": CytosimObjectInfo(cytosim_file=fibers())}),
+        "display_data": CytosimData(
+            meta_data=MetaData(box_size=box()),
+            object_info={"fibers": CytosimObjectInfo(
+                cytosim_file=fibers(),
+                display_data={0: DisplayData(name="fiber", radius=0.001,
+                                             display_type=DISPLAY_TYPE.FIBER, color="#d71f5f")})}),
+        "aster": CytosimData(
+            meta_data=MetaData(scale_factor=10),
+            object_info={
+                "fibers": aster("fiber_points.txt"), "solids": aster("solids.txt"),
+                "singles": aster("singles.txt"), "couples": aster("couples.txt"),
+            }),
+        # not in the Python tests: every option at a non-default value
+        # (the solids are placed at their second point, columns 5-7)
+        "aster_options": CytosimData(
+            draw_fiber_points=True,
+            object_info={
+                "fibers": aster("fiber_points.txt", display_data={
+                    1: DisplayData(name="microtubule", display_type=DISPLAY_TYPE.SPHERE),
+                    2: DisplayData(name="actin", display_type=DISPLAY_TYPE.FIBER, radius=0.01,
+                                   color="#d71f5f"),
+                }),
+                "solids": aster("solids.txt", position_indices=[5, 6, 7]),
+                "singles": aster("singles.txt", display_data={
+                    1: DisplayData(name="dynein", display_type=DISPLAY_TYPE.SPHERE, radius=0.02,
+                                   color="#0080ff"),
+                }),
+                "couples": aster("couples.txt"),
+            }),
+        # not in the Python tests: fibers of up to 183 points, cut out of
+        # upstream's aster_pull3D_couples_actin_solid/fiber_points.txt
+        # (numpy sums long arrays in a different order than a plain loop)
+        "long_fibers": CytosimData(object_info={"fibers": CytosimObjectInfo(
+            cytosim_file=InputFileData(file_path=os.path.join(OUT, "cytosim/long_fibers.txt")))}),
+    }
+
+
+for name, data in cytosim_cases().items():
+    conv = quiet(CytosimConverter, data)
+    write_json("cytosim_" + name, conv._data)
+    write_binary("cytosim_" + name, conv._data)
 
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")
