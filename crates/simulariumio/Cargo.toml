@@ -26,3 +26,8 @@ serde.workspace = true
 # would no longer survive a read/write cycle unchanged.
 serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
 indexmap.workspace = true
+# PhysiCell: its output is XML files that point to MATLAB `.mat` files, and
+# `.mat` variables may be zlib-compressed. Both crates are pure Rust and
+# compile to WebAssembly.
+roxmltree.workspace = true
+miniz_oxide.workspace = true

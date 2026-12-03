@@ -63,6 +63,8 @@ macro_rules! engines {
 // To register a new engine, add ONE line: `Variant => path::to::Converter,`.
 // Keep the list alphabetical; the doc comment becomes the variant's docs.
 engines! {
+    /// [PhysiCell](http://physicell.org): physics-based multicellular simulator.
+    PhysiCell => crate::physicell::PhysicellConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
     Smoldyn => crate::smoldyn::SmoldynConverter,
 }
