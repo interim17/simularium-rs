@@ -1,0 +1,6 @@
+# Like `.nvmrc` for Rust: rustup reads this and installs/uses exactly this
+# toolchain (plus the WebAssembly compile target) for anyone who clones the repo.
+[toolchain]
+channel = "stable"
+targets = ["wasm32-unknown-unknown"]
+components = ["rustfmt", "clippy", "rust-analyzer"]

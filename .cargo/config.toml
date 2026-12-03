@@ -1,0 +1,6 @@
+# Per-repo Cargo settings.
+[env]
+# `ts-rs` writes TypeScript type definitions generated from our Rust structs
+# into this folder (see `pnpm gen:types`). `relative = true` means "relative to
+# the repo root", wherever the repo is cloned.
+TS_RS_EXPORT_DIR = { value = "packages/engine/src/generated", relative = true }

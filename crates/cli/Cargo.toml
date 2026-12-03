@@ -1,0 +1,20 @@
+# Build target 1: a native command-line executable.
+# A crate with `src/main.rs` is a *binary* crate: `cargo build` produces a
+# program you can run, instead of a library other crates link against.
+[package]
+name = "simularium-cli"
+description = "Command-line front end for simularium-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The executable is called `simularium` instead of the package name.
+[[bin]]
+name = "simularium"
+path = "src/main.rs"
+
+[dependencies]
+simularium-core.workspace = true
+serde_json.workspace = true
+anyhow = "1"                                      # ergonomic errors for applications
+clap = { version = "4", features = ["derive"] }   # argument parsing (like yargs/commander)

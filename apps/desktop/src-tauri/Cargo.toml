@@ -1,0 +1,21 @@
+# Build target 3: a native desktop app.
+#
+# Tauri opens an operating-system window containing a web view (WebKit on
+# macOS) that shows the SAME React front end as apps/web. The difference is
+# what sits behind it: this Rust program, running natively with full access to
+# files and CPU. The front end calls into it with `invoke("command_name")`.
+[package]
+name = "simularium-desktop"
+description = "Tauri desktop shell around the simularium-rs web front end"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]   # used by build.rs, a script cargo runs before compiling
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+simularium-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }

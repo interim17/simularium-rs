@@ -1,0 +1,19 @@
+{
+  "name": "simularium-rs",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:wasm": "wasm-pack build crates/wasm --target web --no-pack --out-dir ../../packages/core-wasm/pkg",
+    "gen:types": "cargo test -p simularium-core export_bindings",
+    "cli": "cargo run -p simularium-cli --",
+    "dev:web": "pnpm build:wasm && pnpm --filter @simularium-rs/web dev",
+    "dev:desktop": "pnpm build:wasm && pnpm --filter @simularium-rs/desktop tauri dev",
+    "build:web": "pnpm build:wasm && pnpm --filter @simularium-rs/web build",
+    "build:desktop": "pnpm build:wasm && pnpm --filter @simularium-rs/desktop tauri build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "cargo test --workspace && pnpm build:wasm && pnpm -r test",
+    "lint:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings"
+  }
+}

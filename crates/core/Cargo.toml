@@ -1,0 +1,18 @@
+# The core LIBRARY crate. It has no idea whether it will end up in a CLI, a
+# desktop app or a browser tab; that is the whole point. Keep it free of
+# anything platform-specific (files, threads, windows, JS) and all three
+# targets can reuse it unchanged.
+[package]
+name = "simularium-core"
+description = "Platform-independent trajectory logic shared by the CLI, desktop and WASM targets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+# Generates TypeScript type definitions from Rust structs (see `pnpm gen:types`).
+ts-rs = "12"
+
+[dev-dependencies]   # only compiled for tests, like npm devDependencies
+serde_json.workspace = true

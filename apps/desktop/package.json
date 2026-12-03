@@ -1,0 +1,13 @@
+{
+  "name": "@simularium-rs/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tauri desktop shell. The UI is apps/web; the Rust side is ./src-tauri.",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

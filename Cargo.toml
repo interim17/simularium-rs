@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Cargo WORKSPACE manifest.
+#
+# Cargo is Rust's npm + tsc + test runner in one tool, and this file is the
+# Rust twin of `pnpm-workspace.yaml`: it lists the packages ("crates") that
+# live in this repo so they share one lockfile (Cargo.lock) and one build
+# output directory (target/).
+#
+#   crate   = a Rust package (library or executable)   ≈ an npm package
+#   member  = a crate that belongs to this workspace   ≈ a pnpm workspace package
+# ─────────────────────────────────────────────────────────────────────────────
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",            # pure Rust library: all the real logic lives here
+    "crates/cli",             # build target 1: a command-line executable
+    "crates/wasm",            # build target 2: WebAssembly for the browser
+    "apps/desktop/src-tauri", # build target 3: native desktop app (Tauri)
+]
+
+# Values every member crate can inherit with `field.workspace = true`,
+# so the version/edition are written once.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"   # the Rust language "edition" (like a TS `target`); 2024 is current
+license = "MIT"
+
+# One place to pin dependency versions; members opt in with `dep.workspace = true`.
+[workspace.dependencies]
+simularium-core = { path = "crates/core" }
+serde = { version = "1", features = ["derive"] }   # (de)serialization framework
+serde_json = "1"                                   # JSON backend for serde
+
+# Build settings for `--release` builds. Smaller .wasm files matter because the
+# browser has to download them.
+[profile.release]
+lto = true          # link-time optimization: slower build, smaller/faster output
+codegen-units = 1

@@ -1,0 +1,24 @@
+{
+  "name": "@simularium-rs/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The TypeScript side of the Rust seam: one Engine interface, implemented by WASM (browser) and by Tauri IPC (desktop).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@simularium-rs/core-wasm": "workspace:*",
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

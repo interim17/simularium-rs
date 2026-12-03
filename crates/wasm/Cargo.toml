@@ -1,0 +1,22 @@
+# Build target 2: WebAssembly for the browser.
+#
+# This crate is a thin *adapter*: it contains no logic of its own, only the
+# glue that exposes simularium-core to JavaScript. `pnpm build:wasm` compiles
+# it with wasm-pack into packages/core-wasm/pkg (a .wasm file, a JS loader and
+# TypeScript declarations).
+[package]
+name = "simularium-wasm"
+description = "WebAssembly bindings for simularium-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+# `cdylib` = "C-style dynamic library": the output shape a .wasm module needs.
+crate-type = ["cdylib"]
+
+[dependencies]
+simularium-core.workspace = true
+wasm-bindgen = "0.2"                # generates the Rust <-> JS glue code
+serde-wasm-bindgen = "0.6"          # converts serde types <-> JS objects directly
+console_error_panic_hook = "0.1"    # Rust panics show up readable in the browser console
