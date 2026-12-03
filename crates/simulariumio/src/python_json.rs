@@ -103,6 +103,7 @@ pub fn python_float_repr(value: f64) -> String {
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
     let exponent: i32 = exponent.parse().unwrap_or(0);
     let digits: String = mantissa.chars().filter(|c| c.is_ascii_digit()).collect();
+    let digits = round_tie_like_python(value.abs(), digits);
     let sign = if value.is_sign_negative() { "-" } else { "" };
 
     if !(-4..16).contains(&exponent) {
@@ -128,6 +129,58 @@ pub fn python_float_repr(value: f64) -> String {
         // 1.2345e2 -> 123.45
         let (integer, fraction) = digits.split_at(integer_len);
         format!("{sign}{integer}.{fraction}")
+    }
+}
+
+/// Settles the one case where Rust's and Python's shortest digits differ.
+///
+/// When the exact decimal expansion of a number is its shortest digits
+/// followed by a single 5, there are two equally close candidates for those
+/// shortest digits. Rust rounds such a tie up, Python to the even digit:
+/// 739.53106689453125 is `739.5310668945313` in Rust and
+/// `739.5310668945312` in Python. Rare for arbitrary numbers, but about one
+/// in thirty for 32-bit floats widened to 64 bits (coordinates read by
+/// MDAnalysis), whose expansions are short.
+///
+/// `shortest` holds the digits Rust chose; the result is the digits Python
+/// chooses.
+fn round_tie_like_python(value: f64, shortest: String) -> String {
+    // Any decimal of up to 15 digits survives the trip through an f64, so a
+    // number whose exact expansion is that short IS its shortest form: ties
+    // need at least 15 shortest digits plus the 5.
+    const FEWEST_DIGITS_OF_A_TIE: usize = 15;
+    let n_digits = shortest.len();
+    if n_digits < FEWEST_DIGITS_OF_A_TIE {
+        return shortest;
+    }
+    // `{:.*e}` takes the precision (digits after the point) as an argument.
+    // With a precision, Rust prints the exact value correctly rounded.
+    let digits_at = |precision: usize| -> String {
+        format!("{value:.precision$e}")
+            .chars()
+            .take_while(|c| *c != 'e')
+            .filter(char::is_ascii_digit)
+            .collect()
+    };
+    let all_zeros_after_tie = |digits: &str| digits.bytes().skip(n_digits + 1).all(|b| b == b'0');
+    // Is the expansion exactly one digit longer, that digit a 5? Checked
+    // with increasingly long (and slow) expansions, so that nearly all
+    // numbers are ruled out by the first, cheap one. 800 digits is more
+    // than any f64 has.
+    let with_one_more_digit = digits_at(n_digits);
+    let is_tie = with_one_more_digit.ends_with('5')
+        && all_zeros_after_tie(&digits_at(n_digits + 8))
+        && all_zeros_after_tie(&digits_at(800));
+    if !is_tie {
+        return shortest;
+    }
+    let truncated = &with_one_more_digit[..n_digits];
+    let last_digit_is_even = truncated.bytes().last().is_some_and(|b| b % 2 == 0);
+    if last_digit_is_even {
+        truncated.to_string()
+    } else {
+        // rounding up gives the even digit, which is what Rust did
+        shortest
     }
 }
 
@@ -176,6 +229,23 @@ mod tests {
         ];
         for (value, expected) in cases {
             assert_eq!(python_float_repr(*value), *expected);
+        }
+    }
+
+    /// 32-bit floats widened to 64 bits whose exact value lies halfway
+    /// between two shortest candidates, e.g. 835.09356689453125: Python
+    /// picks the candidate with the even last digit.
+    #[test]
+    fn ties_round_to_even_like_python() {
+        let cases: &[(f32, &str)] = &[
+            (835.09357, "835.0935668945312"),  // ...3125: down to 2
+            (721.04144, "721.0414428710938"),  // ...9375: up to 8
+            (231.40482, "231.40481567382812"), // ...28125: down to 2
+            (219.34348, "219.34347534179688"), // ...96875: up to 8
+            (-129.168, "-129.16799926757812"),
+        ];
+        for (value, expected) in cases {
+            assert_eq!(python_float_repr(f64::from(*value)), *expected);
         }
     }
 

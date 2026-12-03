@@ -65,8 +65,12 @@ macro_rules! engines {
 engines! {
     /// [Cytosim](https://gitlab.com/f.nedelec/cytosim): cytoskeleton simulator.
     Cytosim => crate::cytosim::CytosimConverter,
+    /// Molecular dynamics trajectories of atoms (XYZ and PDB files).
+    Md => crate::md::MdConverter,
     /// [MEDYAN](http://medyan.org/): mechanochemical dynamics of active networks.
     Medyan => crate::medyan::MedyanConverter,
+    /// [NERDSS](https://github.com/mjohn218/NERDSS): structure-resolved reaction-diffusion.
+    Nerdss => crate::nerdss::NerdssConverter,
     /// [PhysiCell](http://physicell.org): physics-based multicellular simulator.
     PhysiCell => crate::physicell::PhysicellConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.

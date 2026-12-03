@@ -482,5 +482,101 @@ for name, data in cytosim_cases().items():
     conv = quiet(CytosimConverter, data)
     write_json("cytosim_" + name, conv._data)
     write_binary("cytosim_" + name, conv._data)
+# ---- MD: the configurations of test_md_converter.py --------------------------
+# Needs MDAnalysis on top of the base dependencies (2.9.0 was used). Besides
+# upstream's example.xyz, two hand-made files in <tests/data>/md exercise the
+# PDB reader: waters.pdb (3 models, CONECT records) and waters.xyz.
+import warnings  # noqa: E402
+
+warnings.simplefilter("ignore")  # MDAnalysis warns about missing masses, deprecations, ...
+from MDAnalysis import Universe  # noqa: E402
+from simulariumio.md import MdConverter, MdData  # noqa: E402
+
+MD_XYZ = "simulariumio/tests/data/md/example.xyz"
+WATERS_PDB = os.path.join(OUT, "md", "waters.pdb")
+WATERS_XYZ = os.path.join(OUT, "md", "waters.xyz")
+
+
+def md_cases():
+    def display():
+        return {
+            "type_27": DisplayData(name="A", display_type=DISPLAY_TYPE.SPHERE, radius=2.0,
+                                   color="#dfdacd"),
+            "H": DisplayData(name="Hydrogen", display_type=DISPLAY_TYPE.SPHERE),
+        }
+
+    def water_display():
+        return {
+            "O": DisplayData(name="Oxygen", display_type=DISPLAY_TYPE.SPHERE, color="#ff0000"),
+            "HW1": DisplayData(name="First hydrogen", display_type=DISPLAY_TYPE.SPHERE, radius=0.5),
+            "bond": DisplayData(name="Bond", display_type=DISPLAY_TYPE.FIBER, radius=0.1),
+        }
+
+    return {
+        "default": MdData(md_universe=Universe(MD_XYZ)),
+        "unit_data": MdData(md_universe=Universe(MD_XYZ), time_units=UnitData("ms", 2.0),
+                            spatial_units=UnitData("nm", 1.0)),
+        "meta_data": MdData(md_universe=Universe(MD_XYZ), meta_data=MetaData(
+            box_size=np.array([200.0, 200.0, 100.0]), scale_factor=0.1)),
+        "display_data": MdData(md_universe=Universe(MD_XYZ), display_data=display()),
+        "nth_timestep": MdData(md_universe=Universe(MD_XYZ), nth_timestep_to_read=2,
+                               display_data=display()),
+        "bonds": MdData(md_universe=Universe(MD_XYZ, guess_bonds=True, vdwradii={"T": 90.0}),
+                        draw_bonds=True),
+        # not in the upstream tests: PDB input
+        "pdb": MdData(md_universe=Universe(WATERS_PDB)),
+        "pdb_bonds": MdData(md_universe=Universe(WATERS_PDB), draw_bonds=True,
+                            display_data=water_display()),
+        "pdb_guess_bonds": MdData(md_universe=Universe(WATERS_PDB, guess_bonds=True),
+                                  draw_bonds=True, nth_timestep_to_read=2),
+        "pdb_with_xyz": MdData(md_universe=Universe(WATERS_PDB, WATERS_XYZ), draw_bonds=True,
+                               display_data=water_display()),
+    }
+
+
+for name, data in md_cases().items():
+    conv = quiet(MdConverter, data)
+    write_json("md_" + name, conv._data)
+    write_binary("md_" + name, conv._data)
+
+# ---- NERDSS: the configurations of test_nerdss_converter.py ------------------
+# Needs MDAnalysis too (see MD above).
+from simulariumio.nerdss import NerdssConverter, NerdssData  # noqa: E402
+
+NERDSS = "simulariumio/tests/data/nerdss/virus_pdb"
+
+
+def nerdss_cases():
+    box = lambda: np.array([2.0, 2.0, 2.0])  # noqa: E731
+    return {
+        "default": NerdssData(path_to_pdb_files=NERDSS),
+        "meta_data": NerdssData(path_to_pdb_files=NERDSS, meta_data=MetaData(box_size=box())),
+        "unit_data": NerdssData(path_to_pdb_files=NERDSS, time_units=UnitData("ns", 1.0),
+                                spatial_units=UnitData("nm")),
+        # "bonds" has no radius here: Python writes the bonds' radius as NaN
+        "display_data": NerdssData(
+            path_to_pdb_files=NERDSS, meta_data=MetaData(box_size=box()),
+            display_data={
+                "gag#COM": DisplayData(name="GAG - Center of Mass", display_type=DISPLAY_TYPE.SPHERE,
+                                       color="#dfdacd", radius=0.01),
+                "gag#mem": DisplayData(name="GAG - mem", display_type=DISPLAY_TYPE.SPHERE,
+                                       color="#0080ff"),
+                "bonds": DisplayData(name="Bond", display_type=DISPLAY_TYPE.FIBER),
+            }),
+        # not in the upstream tests: hand-made files in <tests/data>/nerdss/sites_first where
+        # binding sites come before COM, 900.pdb sorts after 1000.pdb as text, and the
+        # time units have a magnitude
+        "sites_first": NerdssData(
+            path_to_pdb_files=os.path.join(OUT, "nerdss", "sites_first"),
+            time_units=UnitData("us", 0.5),
+            display_data={"bonds": DisplayData(name="Bond", display_type=DISPLAY_TYPE.FIBER,
+                                               radius=0.2, color="#aabbcc")}),
+    }
+
+
+for name, data in nerdss_cases().items():
+    conv = quiet(NerdssConverter, data)
+    write_json("nerdss_" + name, conv._data)
+    write_binary("nerdss_" + name, conv._data)
 
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")
