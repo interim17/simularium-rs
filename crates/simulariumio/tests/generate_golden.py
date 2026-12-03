@@ -320,4 +320,49 @@ for name, data in springsalad_cases().items():
     write_json("springsalad_" + name, conv._data)
     write_binary("springsalad_" + name, conv._data)
 
+# ---- MEDYAN: the configurations of test_medyan_converter.py ------------------
+from simulariumio.medyan import MedyanConverter, MedyanData  # noqa: E402
+
+MEDYAN = "simulariumio/tests/data/medyan/"
+
+
+def medyan_cases():
+    f = lambda: InputFileData(file_path=MEDYAN + "test.traj")  # noqa: E731
+    box = lambda: np.array([1000.0, 1000.0, 500.0])  # noqa: E731
+    actin = lambda: {0: DisplayData(  # noqa: E731
+        name="Actin", display_type=DISPLAY_TYPE.FIBER, radius=2.0, color="#d71f5f")}
+    xlink = lambda: {1: DisplayData(  # noqa: E731
+        name="Xlink", display_type=DISPLAY_TYPE.FIBER, radius=0.5, color="#0080ff")}
+    return {
+        "default": MedyanData(snapshot_file=f(), center=False),
+        "meta_data": MedyanData(meta_data=MetaData(box_size=box()), snapshot_file=f(),
+                                center=False),
+        "display_data": MedyanData(
+            meta_data=MetaData(box_size=box()), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(), center=False),
+        "centered": MedyanData(
+            meta_data=MetaData(box_size=box()), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(), center=True),
+        "endpoints": MedyanData(
+            meta_data=MetaData(box_size=box(), scale_factor=0.1), snapshot_file=f(),
+            filament_display_data=actin(), linker_display_data=xlink(),
+            agents_with_endpoints=["Xlink"], center=False),
+        # not in the Python tests: the larger example file, end points on a
+        # default-named motor and a user-named linker, a display type that
+        # gets changed to FIBER, and draw_fiber_points (which has no effect)
+        "snapshot": MedyanData(
+            snapshot_file=InputFileData(file_path=MEDYAN + "snapshot.traj"),
+            linker_display_data={
+                0: DisplayData(name="Xlink", display_type=DISPLAY_TYPE.SPHERE, radius=3.0),
+                2: DisplayData(name="Hidden", display_type=DISPLAY_TYPE.NONE),
+            },
+            agents_with_endpoints=["motor1", "Xlink"], draw_fiber_points=True),
+    }
+
+
+for name, data in medyan_cases().items():
+    conv = quiet(MedyanConverter, data)
+    write_json("medyan_" + name, conv._data)
+    write_binary("medyan_" + name, conv._data)
+
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")

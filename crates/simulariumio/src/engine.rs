@@ -63,6 +63,8 @@ macro_rules! engines {
 // To register a new engine, add ONE line: `Variant => path::to::Converter,`.
 // Keep the list alphabetical; the doc comment becomes the variant's docs.
 engines! {
+    /// [MEDYAN](http://medyan.org/): mechanochemical dynamics of active networks.
+    Medyan => crate::medyan::MedyanConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
     Smoldyn => crate::smoldyn::SmoldynConverter,
     /// [SpringSaLaD](https://vcell.org/ssalad): particle-based simulator of multivalent molecules.
