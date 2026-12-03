@@ -69,6 +69,10 @@ enum Command {
         /// Write JSON instead of the default binary format
         #[arg(long)]
         json: bool,
+        /// Print how long the conversion itself took (excluding reading and
+        /// writing files), as `convert_ms=<number>` on stdout
+        #[arg(long)]
+        timing: bool,
         /// Output file. `Option<T>` is Rust's "T or nothing" (no null/undefined).
         #[arg(short, long, default_value = "out.simularium")]
         output: PathBuf,
@@ -98,6 +102,7 @@ fn main() -> Result<()> {
             time_unit,
             spatial_unit,
             json,
+            timing,
             output,
         } => {
             let request = ConversionRequest {
@@ -128,10 +133,14 @@ fn main() -> Result<()> {
 
             // Draw a one-line progress indicator on stderr. `\r` returns to
             // the start of the line so each update overwrites the last.
+            // `Instant` is a monotonic clock: unlike the wall clock it never
+            // jumps backwards, so it is the right tool for measuring durations.
+            let started = std::time::Instant::now();
             let result = convert(request, inputs, |fraction| {
                 eprint!("\rConverting… {:3.0}%", fraction * 100.0);
                 let _ = std::io::stderr().flush();
             });
+            let elapsed = started.elapsed();
             eprintln!();
             // `?` converts the core crate's `CoreError` into an `anyhow::Error`.
             let result = result?;
@@ -141,6 +150,9 @@ fn main() -> Result<()> {
                 fs::write(&path, &file.contents)
                     .with_context(|| format!("could not write {}", path.display()))?;
                 eprintln!("Wrote {} ({} bytes)", path.display(), file.contents.len());
+            }
+            if timing {
+                println!("convert_ms={:.3}", elapsed.as_secs_f64() * 1000.0);
             }
             let trajectory = &result.summary.trajectory;
             eprintln!(
