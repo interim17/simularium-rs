@@ -19,12 +19,20 @@ crates/
   wasm/                    target 2: WebAssembly bindings (wasm-bindgen)
 apps/
   desktop/src-tauri/       target 3: native desktop app (Tauri)
-  web/                     React + Vite test bed                         ← future /examples viewer
+  web/                     React + Vite test bed: simularium-viewer's /examples app (fork, see its NOTICE.md)
 packages/
   core-wasm/               build output of crates/wasm, as an npm package (generated)
   engine/                  the seam: one `Engine` interface, two implementations
-  viewer/                  React component that draws a frame            ← future simularium-viewer port
+  viewer/                  the viewer library: a fork of simularium-viewer v3.10.5 (see its NOTICE.md)
 ```
+
+`packages/viewer` and `apps/web/src` were copied once from
+[simularium-viewer](https://github.com/simularium/simularium-viewer) at commit
+`137591a` (Apache-2.0, Allen Institute) and do not track upstream. The viewer
+has no build step: its `package.json` exports TypeScript source and Vite
+compiles it with the app. Its upstream vitest suite lives in
+`packages/viewer/src/test`. The test bed (`apps/web/src/Viewer.tsx`) does not
+call `packages/engine` yet.
 
 How a call travels:
 

@@ -2,7 +2,7 @@
   "name": "@simularium-rs/web",
   "version": "0.1.0",
   "private": true,
-  "description": "Test-bed front end (the future home of simularium-viewer's /examples app). Runs in the browser and inside the Tauri desktop window.",
+  "description": "Test bed for the viewer: a port of the simularium-viewer /examples app (see NOTICE.md). Runs in the browser and inside the Tauri desktop window.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,12 +13,19 @@
   "dependencies": {
     "@simularium-rs/engine": "workspace:*",
     "@simularium-rs/viewer": "workspace:*",
+    "detect-collisions": "^9.2.3",
+    "lodash": "^4.17.21",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.171.0",
+    "uuid": "^8.3.2"
   },
   "devDependencies": {
+    "@types/lodash": "^4.14.175",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.170.0",
+    "@types/uuid": "^8.3.4",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"

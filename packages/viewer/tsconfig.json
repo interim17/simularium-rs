@@ -1,4 +1,16 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    // Forked upstream code (see NOTICE.md). `strict` stays on; these three are
+    // relaxed rather than rewriting hundreds of lines. `noImplicitAny: false`
+    // is upstream's own setting (its tsconfig.base.json).
+    "noUncheckedIndexedAccess": false,
+    "verbatimModuleSyntax": false,
+    "noImplicitAny": false,
+    // Vite compiles one file at a time, so keep tsc honest about what that allows
+    // (matters for the `const enum`s the viewer exports).
+    "isolatedModules": true,
+    "types": ["vitest/globals"]
+  },
+  "include": ["src", "vitest.config.ts"]
 }

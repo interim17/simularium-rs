@@ -10,3 +10,4 @@ packages/core-wasm/pkg/
 apps/desktop/src-tauri/gen/
 .DS_Store
 *.simularium.json
+.upstream/
