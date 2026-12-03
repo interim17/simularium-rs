@@ -70,9 +70,102 @@ def python_smoldyn(inputs: dict[str, Path]):
     )
 
 
+def make_cytosim(directory: Path, agents: int, frames: int) -> dict[str, Path]:
+    """Fibers of 10 points each; `agents` is the number of fibers."""
+    rng = random.Random(1)
+    points = 10
+    starts = [[rng.uniform(-5, 5) for _ in range(3)] for _ in range(agents)]
+    path = directory / f"cytosim_{agents}x{frames}.txt"
+    with open(path, "w") as out:
+        for frame in range(frames):
+            out.write(f"% frame {frame}\n% time {frame * 0.1:.1f}\n% start   0.1\n")
+            out.write("% id pos_x pos_y pos_z\n")
+            for fiber, start in enumerate(starts, start=1):
+                out.write(f"% fiber f0:{fiber}:{fiber}\n\n")
+                for axis in range(3):
+                    start[axis] += rng.uniform(-0.01, 0.01)
+                for point in range(points):
+                    out.write(
+                        f" {fiber} {start[0] + 0.01 * point:.6f} {start[1]:.6f} "
+                        f"{start[2] + 0.005 * point:.6f}\n"
+                    )
+            out.write("% end\n\n")
+    return {"fibers": path}
+
+
+def python_cytosim(inputs: dict[str, Path]):
+    from simulariumio import InputFileData
+    from simulariumio.cytosim import CytosimConverter, CytosimData, CytosimObjectInfo
+
+    return CytosimConverter(CytosimData(object_info={
+        "fibers": CytosimObjectInfo(cytosim_file=InputFileData(file_path=str(inputs["fibers"])))
+    }))
+
+
+def make_springsalad(directory: Path, agents: int, frames: int) -> dict[str, Path]:
+    rng = random.Random(1)
+    colors = ["GREEN", "RED", "GRAY", "CYAN", "BLUE"]
+    positions = [[rng.uniform(-40, 40) for _ in range(3)] for _ in range(agents)]
+    path = directory / f"springsalad_{agents}x{frames}.txt"
+    with open(path, "w") as out:
+        out.write(f"TotalTime\t{frames * 0.1:.1f}\ndtimage\t0.1\nxsize\t100.0\nysize\t100.0\n")
+        out.write("z_outside\t50.0\nz_inside\t50.0\n\n")
+        for frame in range(frames):
+            out.write(f"SCENE\nSceneNumber\t{frame}\tCurrentTime\t{frame * 0.1:.1f}\n")
+            for agent, position in enumerate(positions):
+                for axis in range(3):
+                    position[axis] += rng.uniform(-0.2, 0.2)
+                out.write(
+                    f"ID\t{100000000 + agent}\t2.0\t{colors[agent % 5]}\t"
+                    f"{position[0]:.6f}\t{position[1]:.6f}\t{position[2]:.6f}\n"
+                )
+            # one bond per ten particles
+            for agent in range(0, agents - 1, 10):
+                out.write(f"Link\t{100000000 + agent}\t:\t{100000001 + agent}\n")
+            out.write("\n")
+    return {"sim_view_txt_file": path}
+
+
+def python_springsalad(inputs: dict[str, Path]):
+    from simulariumio import InputFileData
+    from simulariumio.springsalad import SpringsaladConverter, SpringsaladData
+
+    return SpringsaladConverter(SpringsaladData(
+        sim_view_txt_file=InputFileData(file_path=str(inputs["sim_view_txt_file"]))
+    ))
+
+
+def make_md(directory: Path, agents: int, frames: int) -> dict[str, Path]:
+    """An XYZ trajectory. The Python side reads it through MDAnalysis."""
+    rng = random.Random(1)
+    elements = ["C", "H", "O", "N"]
+    positions = [[rng.uniform(-50, 50) for _ in range(3)] for _ in range(agents)]
+    path = directory / f"md_{agents}x{frames}.xyz"
+    with open(path, "w") as out:
+        for frame in range(frames):
+            out.write(f"{agents}\n frame {frame}\n")
+            for agent, position in enumerate(positions):
+                for axis in range(3):
+                    position[axis] += rng.uniform(-0.3, 0.3)
+                out.write(
+                    f"{elements[agent % 4]}\t{position[0]:.6f}\t{position[1]:.6f}\t{position[2]:.6f}\n"
+                )
+    return {"md_file": path}
+
+
+def python_md(inputs: dict[str, Path]):
+    from MDAnalysis import Universe
+    from simulariumio.md import MdConverter, MdData
+
+    return MdConverter(MdData(md_universe=Universe(str(inputs["md_file"]))))
+
+
 # engine id -> (input generator, function building the Python converter)
 ENGINES = {
     "smoldyn": (make_smoldyn, python_smoldyn),
+    "springsalad": (make_springsalad, python_springsalad),
+    "cytosim": (make_cytosim, python_cytosim),
+    "md": (make_md, python_md),
 }
 
 # (agents, frames) per size label.
