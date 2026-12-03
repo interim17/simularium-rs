@@ -65,6 +65,8 @@ macro_rules! engines {
 engines! {
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
     Smoldyn => crate::smoldyn::SmoldynConverter,
+    /// [SpringSaLaD](https://vcell.org/ssalad): particle-based simulator of multivalent molecules.
+    Springsalad => crate::springsalad::SpringsaladConverter,
 }
 
 impl Engine {

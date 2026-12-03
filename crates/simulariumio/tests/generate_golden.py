@@ -283,4 +283,41 @@ for name, data in smoldyn_cases().items():
     write_json("smoldyn_" + name, conv._data)
     write_binary("smoldyn_" + name, conv._data)
 
+# ---- SpringSaLaD: the configurations of test_springsalad_converter.py --------
+from simulariumio.springsalad import SpringsaladConverter, SpringsaladData  # noqa: E402
+
+SPRINGSALAD = "simulariumio/tests/data/springsalad/"
+
+
+def springsalad_cases():
+    f = lambda: InputFileData(file_path=SPRINGSALAD + "test.txt")  # noqa: E731
+    box = lambda: np.array([100.0, 100.0, 10.0])  # noqa: E731
+
+    def display():
+        return {
+            "GREEN": DisplayData(name="A", radius=10.0, display_type=DISPLAY_TYPE.OBJ,
+                                 url="a.obj", color="#dfdacd"),
+            "RED": DisplayData(name="B", display_type=DISPLAY_TYPE.SPHERE, color="#0080ff"),
+        }
+
+    return {
+        "default": SpringsaladData(sim_view_txt_file=f(), draw_bonds=False),
+        "meta_data": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box(), scale_factor=0.1)),
+        "display_data": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box(), scale_factor=0.1),
+            display_data=display(), draw_bonds=False),
+        "draw_bonds": SpringsaladData(
+            sim_view_txt_file=f(), meta_data=MetaData(box_size=box()), display_data=display()),
+        # not in the Python tests: the second example file, all defaults
+        "sim_view": SpringsaladData(sim_view_txt_file=InputFileData(
+            file_path=SPRINGSALAD + "Simulation0_SIM_VIEW_Run0.txt")),
+    }
+
+
+for name, data in springsalad_cases().items():
+    conv = quiet(SpringsaladConverter, data)
+    write_json("springsalad_" + name, conv._data)
+    write_binary("springsalad_" + name, conv._data)
+
 print("wrote", len(os.listdir(GOLDEN)), "golden files and", len(os.listdir(INPUTS)), "inputs")
