@@ -1,53 +1,57 @@
 # simularium-rs
 
-A hello-world monorepo proving one idea: **write the logic once in Rust, ship it
+One idea, proven on a real project: **write the logic once in Rust, ship it
 three ways** (command line, native desktop app, WebAssembly in the browser), with
 a typed seam to a TypeScript/React front end.
 
-It is the scaffolding for a later port of
-[simularium-viewer](https://github.com/simularium/simularium-viewer) (TypeScript)
-and [simulariumio](https://github.com/simularium/simulariumio) (Python → Rust).
-For now the "science" is a toy random walk of spheres in a box.
+The project is a port of two [Simularium](https://simularium.allencell.org) repos:
+
+- [simularium-viewer](https://github.com/simularium/simularium-viewer) (TypeScript),
+  forked into `packages/viewer`, with its test bed in `apps/web`.
+- [simulariumio](https://github.com/simularium/simulariumio) (Python), ported to
+  Rust in `crates/simulariumio`. It converts simulation engines' output into
+  `.simularium` files the viewer can play.
+
+The test bed has two tabs: **Viewer**, and **Convert**, a GUI for the Rust
+converters whose result opens straight in the viewer.
 
 ## Layout
 
 ```
 Cargo.toml                 Rust workspace (≈ pnpm-workspace.yaml for Rust)
 crates/
-  core/                    ALL the logic. Pure Rust, no platform code.   ← future simulariumio port
+  simulariumio/            the port of Python's simulariumio. Pure Rust, no platform code.
+  core/                    small request/response layer over it, shared by the three targets
   cli/                     target 1: `simularium` command-line program
   wasm/                    target 2: WebAssembly bindings (wasm-bindgen)
 apps/
   desktop/src-tauri/       target 3: native desktop app (Tauri)
-  web/                     React + Vite test bed: simularium-viewer's /examples app (fork, see its NOTICE.md)
+  web/                     React + Vite test bed: viewer + Convert tab
 packages/
   core-wasm/               build output of crates/wasm, as an npm package (generated)
   engine/                  the seam: one `Engine` interface, two implementations
-  viewer/                  the viewer library: a fork of simularium-viewer v3.10.5 (see its NOTICE.md)
+  viewer/                  the viewer library (fork of simularium-viewer v3.10.5)
 ```
-
-`packages/viewer` and `apps/web/src` were copied once from
-[simularium-viewer](https://github.com/simularium/simularium-viewer) at commit
-`137591a` (Apache-2.0, Allen Institute) and do not track upstream. The viewer
-has no build step: its `package.json` exports TypeScript source and Vite
-compiles it with the app. Its upstream vitest suite lives in
-`packages/viewer/src/test`. The test bed (`apps/web/src/Viewer.tsx`) does not
-call `packages/engine` yet.
 
 How a call travels:
 
 ```
-                    ┌────────────── apps/web (React) ──────────────┐
-                    │        packages/viewer   packages/engine     │
-                    └───────────────┬───────────────────┬──────────┘
-        browser + desktop: WASM call│                   │desktop only: Tauri IPC (JSON)
-                          crates/wasm                   apps/desktop/src-tauri
-                                    └────────┬──────────┘
-   terminal ── crates/cli ───────────► crates/core
+                 ┌──────────────── apps/web (React) ────────────────┐
+                 │   packages/viewer        packages/engine         │
+                 └──────────────────────┬──────────────────┬────────┘
+   browser + desktop: WASM in a Web Worker                 │ desktop only: Tauri IPC
+                           crates/wasm                     apps/desktop/src-tauri
+                                     └──────────┬──────────┘
+   terminal ── crates/cli ──────────────► crates/core ──► crates/simulariumio
 ```
 
-`crates/wasm`, `crates/cli` and `src-tauri` are thin adapters. If you find
-yourself writing real logic in one of them, it belongs in `crates/core`.
+`crates/wasm`, `crates/cli` and `src-tauri` are thin adapters, and `crates/core`
+only translates requests. Conversion logic belongs in `crates/simulariumio`.
+
+`packages/viewer` and most of `apps/web/src` were copied once from upstream and
+do not track it; each has a `NOTICE.md` listing what was changed. The viewer has
+no build step: its `package.json` exports TypeScript source and Vite compiles it
+with the app.
 
 ## Commands
 
@@ -56,48 +60,63 @@ Run from the repo root.
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install JS dependencies |
-| `pnpm cli generate --agents 20 --frames 50 -o demo.simularium.json` | Run the CLI |
-| `pnpm cli info demo.simularium.json` | Summarise a file the CLI wrote |
 | `pnpm dev:web` | Build the WASM, start the web app at http://localhost:5173 |
 | `pnpm dev:desktop` | Build the WASM, open the desktop app (hot-reloads both sides) |
-| `pnpm build:wasm` | Rust → `packages/core-wasm/pkg` (run after changing `crates/core` or `crates/wasm`) |
-| `pnpm gen:types` | Rust structs → `packages/engine/src/generated/*.ts` (run after changing a struct in `model.rs`) |
-| `pnpm test` | Rust unit tests, then the compiled WASM exercised from Node |
+| `pnpm cli engines` | List the simulation engines that can be converted |
+| `pnpm cli convert smoldyn modelout.txt -o out.simularium` | Convert from the terminal (`--help` for options) |
+| `pnpm cli info out.simularium` | Summarise a `.simularium` file |
+| `pnpm build:wasm` | Rust → `packages/core-wasm/pkg` (run after changing any crate, for the browser to see it) |
+| `pnpm gen:types` | Rust structs → `packages/engine/src/generated/*.ts` (run after changing a struct in `crates/core`) |
+| `pnpm test` | Rust tests, then the compiled WASM exercised from Node, then the viewer's tests |
 | `pnpm typecheck` | TypeScript type check across all packages |
 | `pnpm lint:rust` | `rustfmt` + `clippy` (Rust's Prettier + ESLint) |
 | `pnpm build:web` / `pnpm build:desktop` | Production builds (`apps/web/dist`, a `.app` under `target/release/bundle`) |
 
-The first desktop build compiles a few hundred crates and takes several minutes;
-after that only what changed is rebuilt.
+`dev:web` and `dev:desktop` share port 5173, so run one at a time.
 
 ## The two seams
 
 **Browser (WASM).** `crates/wasm/src/lib.rs` marks items `#[wasm_bindgen]`;
 wasm-pack turns them into a `.wasm` file plus JS glue and a `.d.ts`.
-`packages/engine/src/wasmEngine.ts` wraps that. Structured data (params,
-metadata) is converted by serde into plain objects; bulk numbers (positions)
-cross as `Float32Array`.
+`packages/engine/src/conversionWorker.ts` loads that inside a Web Worker, so a
+long conversion never freezes the page, and `wasmEngine.ts` talks to the worker
+with messages. Structured data (the request, the summary) is converted by serde
+into plain objects; file contents cross as `Uint8Array`.
 
 **Desktop (Tauri).** `apps/desktop/src-tauri/src/main.rs` marks functions
-`#[tauri::command]`; the front end calls them with `invoke(...)`.
-`packages/engine/src/nativeEngine.ts` wraps that. The desktop window can also
-run the WASM engine, so the engine picker there lets you compare both.
+`#[tauri::command]`; `packages/engine/src/nativeEngine.ts` calls them with
+`invoke(...)`. That is a message to a separate native process: small values as
+JSON, file contents as raw bytes, progress over a channel. The desktop window
+can also run the WASM engine, so the Convert tab there lets you pick either.
 
-**Shared types.** `SimParams`, `TrajectoryInfo`, `AgentType` and
-`PackedTrajectory` are defined once, in `crates/core/src/model.rs`. `ts-rs`
-generates the TypeScript versions, which are committed so the front end
-type-checks without a Rust build.
+**Shared types.** The request and response structs are defined once, in
+`crates/core/src`. `ts-rs` generates the TypeScript versions, which are
+committed so the front end type-checks without a Rust build.
+
+## Adding a simulation engine
+
+The Convert form and `simularium engines` are generated from a registry in
+`crates/simulariumio/src/engine.rs`. To add an engine: write a module under
+`crates/simulariumio/src/<engine>/` implementing the `Converter` trait, add one
+`pub mod` line and one registry line. The walk-through is in the crate docs at
+the top of `crates/simulariumio/src/lib.rs`; `src/smoldyn/` is the template.
+Tests compare against output from the real Python package
+(`tests/generate_golden.py`).
 
 ## Reading order if you are new to Rust
 
 Every file is commented for someone who knows TypeScript.
 
-1. `crates/core/src/rng.rs`: structs, `impl`, `mut`, tests
-2. `crates/core/src/model.rs`: derive, traits, enums, `Result`
-3. `crates/core/src/simulate.rs`: borrowing (`&`), the `?` operator, iterators
-4. `crates/cli/src/main.rs`: a binary, `match`, `Option`, error context
+1. `crates/core/src/error.rs`: enums, `Display`, the `From` trait behind `?`
+2. `crates/core/src/describe.rs`: structs, derive, iterators, `Option`
+3. `crates/core/src/convert.rs`: ownership, closures, `Result`, tests
+4. `crates/cli/src/main.rs`: a binary, `match`, error context
 5. `crates/wasm/src/lib.rs`: exposing Rust to JavaScript
-6. `apps/desktop/src-tauri/src/main.rs`: the same thing over IPC
+6. `apps/desktop/src-tauri/src/main.rs`: the same thing over IPC, plus shared state and `Mutex`
+7. `crates/simulariumio/src/smoldyn/`: a complete converter, then the rest of that crate
+
+The original hello world, with a much smaller toy core, is the first commit
+of this repo.
 
 | TypeScript | Rust |
 |---|---|
