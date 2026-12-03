@@ -19,3 +19,4 @@ simularium-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = [] }
+percent-encoding = "2"   # decodes file names sent in IPC headers

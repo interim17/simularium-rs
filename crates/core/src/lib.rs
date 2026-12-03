@@ -1,32 +1,26 @@
 //! # simularium-core
 //!
-//! The shared library every build target links against.
+//! The layer every build target calls: list the engines, run a conversion,
+//! describe a `.simularium` file. It speaks in plain serializable structs so
+//! the same request can arrive as command-line flags (CLI), as a JS object
+//! (WASM) or as a JSON message (Tauri) and be handled by the same code.
 //!
-//! Lines starting with `//!` are documentation for the enclosing item (here:
-//! the whole crate); `///` documents the item that follows. `cargo doc --open`
-//! turns them into a website, like TypeDoc.
-//!
-//! A crate's root file is `lib.rs` (library) or `main.rs` (executable). Other
-//! files only become part of the crate when they are declared with `mod`
-//! below. There is no implicit "every file is a module" like in TypeScript.
+//! The types marked `#[derive(TS)]` are also emitted as TypeScript
+//! (`pnpm gen:types`), so the front end is type-checked against them.
 
-mod model; // -> src/model.rs     (data types)
-mod rng; //   -> src/rng.rs       (tiny random number generator)
-mod simulate; // -> src/simulate.rs (the random walk)
+mod convert;
+mod describe;
+mod error;
 
-// `pub use` re-exports items so users can write `simularium_core::SimParams`
-// instead of `simularium_core::model::SimParams`. Same idea as an index.ts
-// barrel file. Anything not marked `pub` is private to this crate.
-pub use model::{
-    AGENT_STRIDE, Agent, AgentType, Frame, PackedTrajectory, SimError, SimParams, Trajectory,
-    TrajectoryInfo,
+pub use convert::{
+    ConversionOutput, ConversionRequest, ConversionSummary, InputFile, OutputFile, OutputFormat,
+    UnitRequest, convert,
 };
-pub use simulate::generate;
+pub use describe::{
+    EngineDescription, InputFileDescription, OptionDescription, TrajectorySummary, describe_file,
+    list_engines,
+};
+pub use error::CoreError;
 
-/// The version of this crate, baked in at compile time.
-///
-/// `env!` is a macro (the `!` marks a macro call: code that runs at compile
-/// time and expands into other code). Cargo sets `CARGO_PKG_VERSION` from
-/// Cargo.toml. `&'static str` is a string slice that lives for the whole
-/// program, i.e. a string literal.
+/// The version of this crate, baked in at compile time by the `env!` macro.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

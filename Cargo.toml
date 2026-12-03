@@ -12,10 +12,10 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/core",            # pure Rust library: all the real logic lives here
+    "crates/core",            # pure Rust: the small request/response layer the targets share
     "crates/cli",             # build target 1: a command-line executable
     "crates/wasm",            # build target 2: WebAssembly for the browser
-    "crates/simulariumio",    # Rust port of the Python `simulariumio` converters
+    "crates/simulariumio",    # pure Rust library: the port of Python's simulariumio converters
     "apps/desktop/src-tauri", # build target 3: native desktop app (Tauri)
 ]
 
@@ -29,6 +29,7 @@ license = "MIT"
 # One place to pin dependency versions; members opt in with `dep.workspace = true`.
 [workspace.dependencies]
 simularium-core = { path = "crates/core" }
+simulariumio = { path = "crates/simulariumio" }
 serde = { version = "1", features = ["derive"] }   # (de)serialization framework
 serde_json = "1"                                   # JSON backend for serde
 indexmap = { version = "2", features = ["serde"] } # a map that remembers insertion order, like a JS object

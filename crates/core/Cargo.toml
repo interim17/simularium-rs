@@ -1,18 +1,19 @@
-# The core LIBRARY crate. It has no idea whether it will end up in a CLI, a
-# desktop app or a browser tab; that is the whole point. Keep it free of
-# anything platform-specific (files, threads, windows, JS) and all three
-# targets can reuse it unchanged.
+# The app-facing layer. `simulariumio` (the ported library) is rich and typed;
+# a GUI or CLI wants something smaller: "here is a request as JSON plus some
+# files, give me output files and a summary". This crate is that translation,
+# written once and reused by all three build targets. Like `simulariumio`, it
+# has no idea whether it is running in a CLI, a desktop app or a browser tab.
 [package]
 name = "simularium-core"
-description = "Platform-independent trajectory logic shared by the CLI, desktop and WASM targets"
+description = "Request/response layer over simulariumio, shared by the CLI, desktop and WASM targets"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
+simulariumio.workspace = true
 serde.workspace = true
-# Generates TypeScript type definitions from Rust structs (see `pnpm gen:types`).
-ts-rs = "12"
-
-[dev-dependencies]   # only compiled for tests, like npm devDependencies
 serde_json.workspace = true
+# Generates TypeScript type definitions from Rust structs (see `pnpm gen:types`).
+# The feature teaches it that a `serde_json::Value` is "any JSON" in TypeScript.
+ts-rs = { version = "12", features = ["serde-json-impl"] }

@@ -17,6 +17,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 simularium-core.workspace = true
+js-sys = "0.3"                      # typed handles for JS built-ins (Function, Array, ...)
 wasm-bindgen = "0.2"                # generates the Rust <-> JS glue code
 serde-wasm-bindgen = "0.6"          # converts serde types <-> JS objects directly
 console_error_panic_hook = "0.1"    # Rust panics show up readable in the browser console

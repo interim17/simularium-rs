@@ -1,10 +1,10 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { createNativeEngine } from "./nativeEngine";
 import type { Engine, EngineKind } from "./types";
-import { createWasmEngine } from "./wasmEngine";
+import { createDirectWasmEngine, createWasmEngine } from "./wasmEngine";
 
 export * from "./types";
-export { createNativeEngine, createWasmEngine };
+export { createDirectWasmEngine, createNativeEngine, createWasmEngine };
 
 /**
  * Which engines can run here? WASM works everywhere, including inside the
