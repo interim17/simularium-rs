@@ -1,0 +1,28 @@
+# Rust port of the Python package `simulariumio`: converts simulation engine
+# outputs into the `.simularium` format read by the Simularium viewer.
+#
+# Like `crates/core`, this is a pure LIBRARY with no platform code: no files, no
+# clock, no randomness. Inputs are strings/bytes already in memory and outputs
+# are strings/bytes, so the same code runs in the CLI, the desktop app and (as
+# WebAssembly) in the browser.
+[package]
+name = "simulariumio"
+description = "Rust port of simulariumio: convert simulation outputs to the .simularium format"
+version.workspace = true
+edition.workspace = true
+# NOT `license.workspace = true`: the rest of the repo is MIT, but this crate is
+# a port of an Apache-2.0 project and keeps that license (see LICENSE, NOTICE.md).
+license = "Apache-2.0"
+
+[dependencies]
+serde.workspace = true
+# `preserve_order` makes `serde_json::Value` objects keep their keys in the
+# order they were inserted/read (instead of sorting them alphabetically), which
+# is what Python dicts do. Plot data passes through this crate as raw JSON.
+#
+# `float_roundtrip` makes the JSON parser round every number to the NEAREST
+# float. Without it serde_json uses a faster parser that can be off by one
+# unit in the last digit (it read 24.169999999999998 as 24.17), and a file
+# would no longer survive a read/write cycle unchanged.
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+indexmap.workspace = true
