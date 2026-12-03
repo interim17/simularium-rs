@@ -161,6 +161,7 @@ pub mod writers;
 // ─── ENGINE CONVERTERS ──────────────────────────────────────────────────────
 // One line per engine, alphabetical. Adding an engine = adding a line here
 // and a line to the registry in `engine.rs`.
+pub mod cytosim;
 pub mod medyan;
 pub mod smoldyn;
 pub mod springsalad;

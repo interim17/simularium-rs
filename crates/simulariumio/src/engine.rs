@@ -63,6 +63,8 @@ macro_rules! engines {
 // To register a new engine, add ONE line: `Variant => path::to::Converter,`.
 // Keep the list alphabetical; the doc comment becomes the variant's docs.
 engines! {
+    /// [Cytosim](https://gitlab.com/f.nedelec/cytosim): cytoskeleton simulator.
+    Cytosim => crate::cytosim::CytosimConverter,
     /// [MEDYAN](http://medyan.org/): mechanochemical dynamics of active networks.
     Medyan => crate::medyan::MedyanConverter,
     /// [Smoldyn](http://www.smoldyn.org): particle-based reaction-diffusion.
@@ -113,7 +115,8 @@ mod tests {
             assert_eq!(info.id, info.id.to_lowercase(), "ids are lower case");
             assert!(ids.insert(info.id), "duplicate engine id {}", info.id);
             assert_eq!(Engine::from_id(info.id), Some(*engine));
-            assert!(info.input_files.iter().any(|file| file.required));
+            // (not "at least one required file": Cytosim takes any one of four)
+            assert!(!info.input_files.is_empty());
         }
     }
 
